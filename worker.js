@@ -9,7 +9,7 @@
 const ALLOWED_ORIGINS = [
   "http://localhost:8765",
   "http://127.0.0.1:8765",
-  // "https://TU-USUARIO.github.io",
+  "https://ierrazuriz.github.io",
 ];
 
 const UA = { "User-Agent": "Mozilla/5.0", "Content-Type": "application/json" };
