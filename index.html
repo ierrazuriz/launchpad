@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launchpad TV</title>
+<style>
+  :root{
+    --bg:#000; --panel:#050505; --bar:#2b2b2b; --amber:#ffa028; --txt:#e8e8e8;
+    --dim:#8a8a8a; --line:#2e2e2e; --up:#3ce03c; --dn:#ff3b3b; --blue:#5ea8ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);
+    font-family:Consolas,"Lucida Console",monospace;overflow:hidden}
+  .grid{
+    display:grid;height:100vh;gap:3px;padding:3px;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,0.95fr) minmax(0,1.55fr);
+    grid-template-rows: minmax(0,62fr) minmax(0,38fr);
+    grid-template-areas:
+      "mon fx  c3 rates charts"
+      "eco eco c3 rates charts";
+  }
+  .panel{background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+  .hdr{background:var(--bar);color:var(--amber);font-size:12px;padding:2px 6px;display:flex;justify-content:space-between;
+    white-space:nowrap;flex:0 0 auto;gap:8px}
+  .hdr b{color:#fff;font-weight:normal;background:#5a3a00;padding:0 5px;margin-right:6px}
+  .hdr .src{color:var(--dim)}
+  .body{flex:1 1 auto;min-height:0;position:relative;overflow:hidden}
+  .body > .tradingview-widget-container{position:absolute;inset:0}
+  .stack{display:flex;flex-direction:column;gap:3px;min-height:0}
+  .stack > .panel{flex:1 1 0}
+  #mon{grid-area:mon} #fx{grid-area:fx} #eco{grid-area:eco}
+  #c3{grid-area:c3} #rates{grid-area:rates} #charts{grid-area:charts}
+
+  /* Tablas estilo monitor */
+  table.q{width:100%;border-collapse:collapse;font-size:var(--fs,17px);table-layout:fixed}
+  table.q th{font-size:11px;color:var(--dim);font-weight:normal;text-align:right;padding:1px 6px;border-bottom:1px solid var(--line)}
+  table.q th:first-child{text-align:left}
+  table.q td{padding:0 6px;height:var(--rh,26px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  table.q td.n{color:var(--amber)}
+  table.q td.l,table.q td.c{text-align:right}
+  table.q tr.g td{color:#fff;background:#151515;font-size:12px;height:18px}
+  table.q tr.g td::before{content:"▾ ";color:var(--dim)}
+  .up{color:var(--up)} .dn{color:var(--dn)}
+  td.l .a{display:inline-block;width:.8em}
+  td.flash-up{background:rgba(60,224,60,.18)} td.flash-dn{background:rgba(255,59,59,.18)}
+  .err{color:var(--dim);font-size:12px;padding:6px}
+
+  .news{overflow-y:auto;font-size:13px}
+  .news a{display:flex;gap:8px;padding:3px 6px;border-bottom:1px solid #151515;color:#dcdcdc;text-decoration:none}
+  .news a:nth-child(-n+3){background:#5c0d0d;color:#fff}
+  .news a span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .news .s{color:var(--amber);max-width:90px;overflow:hidden;white-space:nowrap}
+  .news .h{color:var(--dim)}
+  .clocks{display:flex;gap:18px;padding:4px 8px;background:#000}
+  .clock .t{font-size:22px;color:var(--amber)}
+  .clock .c{font-size:11px;color:var(--dim)}
+  canvas{display:block;width:100%;height:100%}
+  .tradingview-widget-copyright{display:none}
+</style>
+</head>
+<body>
+<div class="grid">
+
+  <div class="panel" id="mon"><div class="hdr"><span><b>W1</b>Monitor · Índices</span><span class="src">TradingView</span></div><div class="body" data-q="monitor"></div></div>
+  <div class="panel" id="fx"><div class="hdr"><span><b>W2</b>Monedas</span><span class="src">TradingView</span></div><div class="body" data-q="monedas"></div></div>
+  <div class="panel" id="eco"><div class="hdr"><span><b>ECO</b>Calendario económico · EE.UU. / Chile / China / Eurozona</span><span class="src">TradingView</span></div><div class="body" data-w="eco"></div></div>
+
+  <div class="stack" id="c3">
+    <div class="panel" style="flex:1.1"><div class="hdr"><span><b>CN</b>Noticias · Chile</span><span class="src">Google News</span></div><div class="body news" data-n="IPSA OR dólar OR Banco Central OR cobre when:2d"></div></div>
+    <div class="panel" style="flex:0 0 auto">
+      <div class="clocks">
+        <div class="clock"><div class="t" data-tz="America/New_York"></div><div class="c">New York</div></div>
+        <div class="clock"><div class="t" data-tz="America/Santiago"></div><div class="c">Santiago</div></div>
+        <div class="clock"><div class="t" data-tz="Europe/London"></div><div class="c">London</div></div>
+      </div>
+    </div>
+    <div class="panel" style="flex:0.5"><div class="hdr"><span><b>WEIF</b>Futuros índices</span><span class="src">TradingView</span></div><div class="body" data-q="futuros"></div></div>
+    <div class="panel" style="flex:1.45"><div class="hdr"><span><b>W4</b>Commodities</span><span class="src">TradingView</span></div><div class="body" data-q="commodities"></div></div>
+    <div class="panel" style="flex:1"><div class="hdr"><span><b>CN</b>Noticias · Global</span><span class="src">TradingView</span></div><div class="body" data-w="news"></div></div>
+  </div>
+
+  <div class="panel" id="rates"><div class="hdr"><span><b>W3</b>Tasas</span><span class="src">TradingView</span></div><div class="body" data-q="tasas"></div></div>
+
+  <div class="stack" id="charts">
+    <div class="panel"><div class="hdr"><span><b>G5</b>INDU Index</span><span class="src">Yahoo · 1D · 1 min</span></div><div class="body" data-c="^DJI" data-range="1d" data-interval="1m" data-dec="2"></div></div>
+    <div class="panel"><div class="hdr"><span><b>G6</b>USGG10YR Index</span><span class="src">Yahoo · 2D · 5 min</span></div><div class="body" data-c="^TNX" data-range="2d" data-interval="5m" data-dec="3"></div></div>
+    <div class="panel"><div class="hdr"><span><b>G4</b>MXIPSAGC Index (IPSA)</span><span class="src">TradingView</span></div><div class="body" data-w="chart" data-symbol="BCS:MXIPSAGC" data-interval="1"></div></div>
+    <div class="panel"><div class="hdr"><span><b>G7</b>USGG30YR Index</span><span class="src">Yahoo · 2D · 5 min</span></div><div class="body" data-c="^TYX" data-range="2d" data-interval="5m" data-dec="3"></div></div>
+    <div class="panel"><div class="hdr"><span><b>G</b>CLP Curncy · USDCLP Spot</span><span class="src">TradingView · 10 min</span></div><div class="body" data-w="chart" data-symbol="FX_IDC:USDCLP" data-interval="10"></div></div>
+  </div>
+</div>
+
+<script>
+// ===== Edita aquí tus listas. Símbolos TradingView (EXCHANGE:TICKER). =====
+// Opciones por fila: [símbolo, nombre, decimales?]. "chgMode":"abs" muestra cambio absoluto (tasas).
+const SETS = {
+  monitor: {rows:[
+    ["EE.UU."], ["DJ:DJI","INDU"],["SP:SPX","SPX"],["NASDAQ:IXIC","NASDAQ"],["BMV:ME","MEXBOL"],["TVC:RUT","RUSSELL 2000"],
+    ["LatAm"],  ["BCS:MXIPSAGC","IPSA"],["BMFBOVESPA:IBOV","IBOV"],["BVC:ICAP","COLCAP"],["BCBA:MMSCI","MERVAL (MSCI)"],
+    ["Europa"], ["XETR:DAX","DAX"],["BME:IBC","IBEX"],["INDEX:FTSEMIB","ITALIA"],["EURONEXT:PX1","CAC"],["TVC:UKX","INGLATERRA"],
+    ["Asia"],   ["TVC:NI225","JAPON"],["TVC:HSI","HONG KONG"],
+  ]},
+  monedas: {rows:[
+    ["LatAm / EM"], ["FX_IDC:USDCLP","CLP",2],["FX_IDC:USDBRL","Real",4],["FX_IDC:USDMXN","Peso Mex",4],["FX_IDC:USDCOP","Colombiano",2],
+      ["FX_IDC:USDARS","Peso Arg",2],["FX_IDC:USDPEN","PEN",4],["FX_IDC:USDZAR","Sudafricano",4],["FX_IDC:USDTRY","TRY",4],["FX_IDC:USDPYG","PYG",1],
+    ["G10"], ["TVC:DXY","Índice Dólar",3],["FX:EURUSD","Euro",4],["FX:GBPUSD","GBP",4],["FX:AUDUSD","Australiano",4],["FX:USDJPY","Yen",3],["FX_IDC:USDCNY","Yuan",4],
+    ["Cripto / Riesgo"], ["BITSTAMP:BTCUSD","Bitcoin",2],["BITSTAMP:ETHUSD","Ethereum",2],["CBOE:VIX","VIX",2],["AMEX:EEM","EEM",2],
+  ]},
+  futuros: {rows:[
+    ["CME_MINI:ES1!","S&P 500 fut"],["CME_MINI:NQ1!","Nasdaq 100 fut"],["CBOT_MINI:YM1!","Dow fut"],
+  ]},
+  commodities: {rows:[
+    ["Metales"], ["COMEX:HG1!","Cobre spot (US$/lb)",4],["LME:CA1!","Cobre Londres"],["LME:AH1!","Aluminio"],["TVC:GOLD","Oro"],["TVC:SILVER","Plata",3],
+    ["Energía"], ["NYMEX:CL1!","WTI"],["NYMEX:BZ1!","Brent"],["NYMEX:NG1!","Gas Natural",3],
+  ]},
+  tasas: {chgMode:"abs", rows:[
+    ["Chile"],   ["TVC:CL02Y","BCP-2",3],["TVC:CL05Y","BCP-5",3],["TVC:CL10Y","BCP-10",3],
+    ["EE.UU."],  ["TVC:US02Y","USGG2YR",3],["TVC:US05Y","USGG5YR",3],["TVC:US10Y","USGG10YR",3],["TVC:US30Y","USGG30YR",3],
+    ["Europa 10Y"], ["TVC:DE10Y","ALEMANIA 10",3],["TVC:ES10Y","ESPAÑA 10",3],["TVC:PT10Y","PORTUGAL 10",3],["TVC:IT10Y","ITALIA 10",3],["TVC:GR10Y","GRECIA 10",3],
+  ]},
+};
+const QUOTE_MS = 5000, CHART_MS = 60000;
+
+// URL de tu Cloudflare Worker (se usa cuando la página NO corre en tu PC con server.py)
+const WORKER_URL = "https://launchpad-api.TU-SUBDOMINIO.workers.dev";
+const API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "" : WORKER_URL;
+
+// ---------- Tablas ----------
+const fmt = (v, d) => v == null ? "--" : v.toLocaleString("en-US", {minimumFractionDigits:d, maximumFractionDigits:d});
+const autoDec = v => Math.abs(v) >= 1000 ? 2 : Math.abs(v) >= 10 ? 2 : 4;
+const tables = [], prevLast = {};
+
+document.querySelectorAll("[data-q]").forEach(el => {
+  const set = SETS[el.dataset.q];
+  const abs = set.chgMode === "abs";
+  const t = document.createElement("table"); t.className = "q";
+  t.innerHTML = `<colgroup><col style="width:40%"><col style="width:36%"><col style="width:24%"></colgroup>
+    <thead><tr><th>Ticker</th><th>Último</th><th>${abs ? "Cambio" : "% Var"}</th></tr></thead><tbody></tbody>`;
+  const tb = t.tBodies[0], cells = {};
+  set.rows.forEach(r => {
+    const tr = document.createElement("tr");
+    if (r.length === 1) { tr.className = "g"; tr.innerHTML = `<td colspan="3">${r[0]}</td>`; }
+    else {
+      tr.innerHTML = `<td class="n" title="${r[0]}">${r[1]}</td><td class="l">--</td><td class="c">--</td>`;
+      cells[r[0]] = {l: tr.children[1], c: tr.children[2], dec: r[2], abs};
+    }
+    tb.append(tr);
+  });
+  el.append(t);
+  tables.push({el, t, cells, n: set.rows.length});
+});
+
+function fitTables(){
+  tables.forEach(({el, t, n}) => {
+    const h = el.clientHeight - 20;
+    const rh = Math.max(16, Math.min(30, Math.floor(h / n)));
+    t.style.setProperty("--rh", rh + "px");
+    t.style.setProperty("--fs", Math.round(Math.min(rh * 0.66, el.clientWidth / 23)) + "px");
+  });
+}
+
+// ---------- Noticias Google News ----------
+async function refreshNews(){
+  for (const el of document.querySelectorAll("[data-n]")) {
+    try {
+      const items = await (await fetch(API + "/api/news?q=" + encodeURIComponent(el.dataset.n))).json();
+      if (items.error) throw new Error(items.error);
+      el.innerHTML = "";
+      items.forEach(it => {
+        const a = document.createElement("a"); a.href = it.link; a.target = "_blank";
+        const d = new Date(it.date);
+        const h = d.toLocaleTimeString("es-CL", {hour:"2-digit", minute:"2-digit", timeZone:"America/Santiago"});
+        const title = it.title.replace(new RegExp(" - " + it.src.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), "");
+        a.innerHTML = `<span></span><span class="s"></span><span class="h">${h}</span>`;
+        a.children[0].textContent = title; a.children[1].textContent = it.src;
+        el.append(a);
+      });
+    } catch (e) { el.innerHTML = `<div class="err">Noticias no disponibles: ${e.message}</div>`; }
+  }
+}
+
+async function refreshQuotes(){
+  const syms = tables.flatMap(x => Object.keys(x.cells));
+  try {
+    const r = await fetch(API + "/api/quotes?s=" + encodeURIComponent(syms.join(",")));
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    tables.forEach(({cells}) => {
+      for (const [s, c] of Object.entries(cells)) {
+        const q = data[s];
+        if (!q) { c.l.textContent = "n/d"; c.l.className = "l"; continue; }
+        const d = c.dec ?? autoDec(q.last);
+        const p = prevLast[s];
+        const tick = p == null ? 0 : Math.sign(q.last - p);
+        prevLast[s] = q.last;
+        const dir = q.chg > 0 ? "up" : q.chg < 0 ? "dn" : "";
+        const arrow = tick > 0 ? "↑" : tick < 0 ? "↓" : "";
+        c.l.innerHTML = `<span class="a">${arrow}</span>${fmt(q.last, d)}`;
+        c.l.className = "l " + (tick > 0 ? "up flash-up" : tick < 0 ? "dn flash-dn" : dir);
+        if (tick) setTimeout(() => c.l.classList.remove("flash-up","flash-dn"), 700);
+        c.c.textContent = c.abs ? (q.chg > 0 ? "+" : "") + fmt(q.chg, 4).replace(/^(-?)0\./, "$1.")
+                                : (q.pct > 0 ? "+" : "") + fmt(q.pct, 2) + "%";
+        c.c.className = "c " + dir;
+      }
+    });
+  } catch (e) { console.warn("quotes", e); }
+}
+
+// ---------- Gráficos propios (Yahoo) ----------
+const charts = [];
+document.querySelectorAll("[data-c]").forEach(el => {
+  const cv = document.createElement("canvas"); el.append(cv);
+  charts.push({el, cv, sym: el.dataset.c, range: el.dataset.range, interval: el.dataset.interval, dec: +el.dataset.dec, data: null});
+});
+
+function draw(ch){
+  const {cv, el, data, dec} = ch;
+  const dpr = window.devicePixelRatio || 1, W = el.clientWidth, H = el.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr);
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#2a2a5c"); bg.addColorStop(1, "#0c0c2a");
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  if (!data || !data.points.length) { g.fillStyle = "#888"; g.font = "12px Consolas"; g.fillText(data?.error || "cargando…", 8, 18); return; }
+  const pts = data.points, padR = 62, padB = 16, padT = 6;
+  const vals = pts.map(p => p[1]); const prev = data.meta.prev;
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (prev != null && Math.abs(prev - (lo+hi)/2) < (hi-lo)*1.5) { lo = Math.min(lo, prev); hi = Math.max(hi, prev); }
+  const span = (hi - lo) || 1; lo -= span*0.08; hi += span*0.08;
+  const t0 = pts[0][0], t1 = pts[pts.length-1][0];
+  const X = t => (t - t0) / ((t1 - t0) || 1) * (W - padR - 4) + 2;
+  const Y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+  // grid + labels
+  g.strokeStyle = "rgba(255,255,255,.12)"; g.fillStyle = "#bbb"; g.font = "11px Consolas"; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4, y = Y(v);
+    g.beginPath(); g.moveTo(0, y); g.lineTo(W - padR, y); g.stroke();
+    g.fillText(fmt(v, dec), W - padR + 4, y + 4);
+  }
+  const nT = Math.max(2, Math.floor((W - padR) / 90));
+  for (let i = 0; i <= nT; i++) {
+    const t = t0 + (t1 - t0) * i / nT, x = X(t);
+    g.beginPath(); g.moveTo(x, padT); g.lineTo(x, H - padB); g.stroke();
+    g.fillText(new Date(t*1000).toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit",timeZone:"America/Santiago"}), x - 16, H - 3);
+  }
+  // prev close
+  if (prev != null && prev > lo && prev < hi) {
+    g.setLineDash([3,3]); g.strokeStyle = "#ff9900"; g.beginPath(); g.moveTo(0, Y(prev)); g.lineTo(W - padR, Y(prev)); g.stroke(); g.setLineDash([]);
+  }
+  // line
+  g.strokeStyle = "#fff"; g.lineWidth = 1.4; g.beginPath();
+  pts.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.stroke();
+  // last tag
+  const last = vals[vals.length-1], y = Y(last);
+  g.fillStyle = "#fff"; g.fillRect(W - padR + 1, y - 8, padR - 2, 16);
+  g.fillStyle = "#000"; g.fillText(fmt(last, dec), W - padR + 4, y + 4);
+}
+
+async function refreshCharts(){
+  await Promise.all(charts.map(async ch => {
+    try {
+      const r = await fetch(API + `/api/chart?s=${encodeURIComponent(ch.sym)}&range=${ch.range}&interval=${ch.interval}`);
+      ch.data = await r.json();
+    } catch (e) { ch.data = {error: String(e), points: []}; }
+    draw(ch);
+  }));
+}
+
+// ---------- Widgets TradingView (noticias, calendario, IPSA, USDCLP) ----------
+const BASE = "https://s3.tradingview.com/external-embedding/";
+function mount(el, file, cfg){
+  const c = document.createElement("div"); c.className = "tradingview-widget-container"; c.style.height = "100%";
+  const w = document.createElement("div"); w.className = "tradingview-widget-container__widget"; w.style.height = "100%";
+  const s = document.createElement("script"); s.src = BASE + file; s.async = true;
+  s.text = JSON.stringify(Object.assign({colorTheme:"dark", isTransparent:true, locale:"es", width:"100%", height:"100%"}, cfg));
+  c.append(w, s); el.append(c);
+}
+document.querySelectorAll("[data-w]").forEach(el => {
+  const t = el.dataset.w;
+  if (t === "chart") mount(el, "embed-widget-advanced-chart.js", {
+      symbol: el.dataset.symbol, interval: el.dataset.interval, timezone: "America/Santiago",
+      theme: "dark", style: "3", backgroundColor: "#0c0c2a", gridColor: "rgba(255,255,255,0.1)",
+      hide_top_toolbar: true, hide_side_toolbar: true, allow_symbol_change: true, save_image: false, autosize: true, isTransparent: false });
+  else if (t === "news") {
+    const cfg = {displayMode:"compact", feedMode: el.dataset.symbol ? "symbol" : "all_symbols"};
+    if (el.dataset.symbol) cfg.symbol = el.dataset.symbol;
+    mount(el, "embed-widget-timeline.js", cfg);
+  } else if (t === "eco") mount(el, "embed-widget-events.js", {importanceFilter:"-1,0,1", countryFilter:"us,cl,cn,eu"});
+});
+
+// ---------- Relojes ----------
+function tick(){
+  document.querySelectorAll("[data-tz]").forEach(e => {
+    e.textContent = new Date().toLocaleTimeString("es-CL", {timeZone:e.dataset.tz, hour12:false});
+  });
+}
+
+// ---------- Arranque ----------
+fitTables(); tick();
+refreshQuotes(); refreshCharts(); refreshNews();
+setInterval(refreshNews, 120000);
+setInterval(tick, 1000);
+setInterval(refreshQuotes, QUOTE_MS);
+setInterval(refreshCharts, CHART_MS);
+addEventListener("resize", () => { fitTables(); charts.forEach(draw); });
+</script>
+</body>
+</html>
